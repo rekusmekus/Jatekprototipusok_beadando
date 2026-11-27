@@ -9,7 +9,13 @@ class GameScene extends Phaser.Scene{
         this.isTerminating = false;
 
         this.mouseSpeed = 80;
+        this.mouseHp = 20;
         this.miceCount = 1;
+
+        this.damage = 10;
+        this.attackDelay = 800;
+        this.attackRange = 400;
+        this.bulletSpeed = 400;
     }
 
     create(){
@@ -33,6 +39,8 @@ class GameScene extends Phaser.Scene{
         this.setupSpawner();
 
         this.physics.add.collider(this.mice,this.mice);
+
+        this.setupAttack();
 
         this.createUi();
         this.displayStats();
@@ -121,6 +129,88 @@ class GameScene extends Phaser.Scene{
         mouse.body.setSize(20,12);
         mouse.play('mouse_run');
         mouse.setData('canAttack',true);
+        mouse.setData('hp',this.mouseHp);
+        mouse.setData('isDead',false);
+
+        // random variation to avoid bunching up
+        mouse.setData('speed',this.mouseSpeed * Phaser.Math.RND.realInRange(0.8,1.2));
+        mouse.setData('offsetX',Phaser.Math.RND.between(-40,40));
+        mouse.setData('offsetY',Phaser.Math.RND.between(-40,40));
+    }
+
+    setupAttack(){
+        this.bullets = this.physics.add.group();
+
+        this.time.addEvent({
+            delay: this.attackDelay,
+            repeat: -1,
+            callback: () => this.shoot()
+        });
+
+        this.physics.add.overlap(this.bullets,this.mice,(bullet,mouse) => this.hitMouse(bullet,mouse));
+    }
+
+    shoot(){
+        let target = null;
+        let minDistance = this.attackRange;
+
+        Phaser.Actions.Call(this.mice.getChildren(), (mouse) => {
+            if(mouse.getData('isDead')){
+                return;
+            }
+            const distance = Phaser.Math.Distance.Between(mouse.x,mouse.y,this.player.x,this.player.y);
+            if(distance < minDistance){
+                minDistance = distance;
+                target = mouse;
+            }
+        });
+
+        if(!target){
+            return;
+        }
+
+        const bullet = this.add.circle(this.player.x,this.player.y,5,0xffffff);
+        this.physics.add.existing(bullet);
+        this.bullets.add(bullet);
+        this.physics.moveToObject(bullet,target,this.bulletSpeed);
+
+        this.time.addEvent({
+            delay: 1500,
+            repeat: 0,
+            callback: () => bullet.destroy()
+        });
+    }
+
+    hitMouse(bullet,mouse){
+        if(mouse.getData('isDead')){
+            return;
+        }
+        bullet.destroy();
+
+        mouse.setData('hp',mouse.getData('hp') - this.damage);
+        this.sound.play('enemy_hit',{ volume: 0.5 });
+
+        if(mouse.getData('hp') <= 0){
+            this.killMouse(mouse);
+            return;
+        }
+
+        mouse.play('mouse_damage');
+        mouse.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+            mouse.play('mouse_run');
+        });
+    }
+
+    killMouse(mouse){
+        mouse.setData('isDead',true);
+        this.tweens.killTweensOf(mouse);
+        mouse.body.setVelocity(0,0);
+        mouse.body.enable = false;
+
+        mouse.play('mouse_die');
+        mouse.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+            mouse.destroy();
+        });
     }
 
     mouseAttack(mouse){
@@ -134,7 +224,7 @@ class GameScene extends Phaser.Scene{
             duration: 100,
             yoyo: true,
             onYoyo: () => {
-                if(Phaser.Math.Distance.Between(mouse.x,mouse.y,this.player.x,this.player.y) < 50){
+                if(!mouse.getData('isDead') && Phaser.Math.Distance.Between(mouse.x,mouse.y,this.player.x,this.player.y) < 50){
                     this.hitPlayer();
                 }
             }
@@ -143,7 +233,11 @@ class GameScene extends Phaser.Scene{
         this.time.addEvent({
             delay: 1000,
             repeat: 0,
-            callback: () => mouse.setData('canAttack',true)
+            callback: () => {
+                if(mouse.active){
+                    mouse.setData('canAttack',true);
+                }
+            }
         });
     }
 
@@ -239,6 +333,22 @@ class GameScene extends Phaser.Scene{
         });
 
         this.anims.create({
+            key:'mouse_damage',
+            frames: this.anims.generateFrameNames('mouse_damage',{
+                frames:[0,1,2,3]
+            }),
+            frameRate:12
+        });
+
+        this.anims.create({
+            key:'mouse_die',
+            frames: this.anims.generateFrameNames('mouse_die',{
+                frames:[0,1,2,3,4,5]
+            }),
+            frameRate:10
+        });
+
+        this.anims.create({
             key:'cat_die',
             frames: this.anims.generateFrameNames('cat_die',{
                 frames:[0,1,2,3,4,5,6]
@@ -253,10 +363,17 @@ class GameScene extends Phaser.Scene{
         }
 
         Phaser.Actions.Call(this.mice.getChildren(), (mouse) => {
+            if(mouse.getData('isDead')){
+                return;
+            }
+
             const distance = Phaser.Math.Distance.Between(mouse.x,mouse.y,this.player.x,this.player.y);
 
             if(distance > 45){
-                this.physics.moveToObject(mouse,this.player,this.mouseSpeed);
+                this.physics.moveTo(mouse,
+                    this.player.x + mouse.getData('offsetX'),
+                    this.player.y + mouse.getData('offsetY'),
+                    mouse.getData('speed'));
                 mouse.setFlipX(mouse.body.velocity.x < 0);
             }else{
                 mouse.body.setVelocity(0,0);
