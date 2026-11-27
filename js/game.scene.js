@@ -4,8 +4,9 @@ class GameScene extends Phaser.Scene{
     init(){
         this.playerSpeed = 200;
 
-        this.stats = { hp: 100 };
+        this.stats = { hp: 100, maxHp: 100, xp: 0, xpToLevel: 5, level: 1 };
         this.isInvulnerable = false;
+        this.isTerminating = false;
 
         this.mouseSpeed = 80;
         this.miceCount = 1;
@@ -32,6 +33,55 @@ class GameScene extends Phaser.Scene{
         this.setupSpawner();
 
         this.physics.add.collider(this.mice,this.mice);
+
+        this.createUi();
+        this.displayStats();
+
+        this.music = this.sound.add('music_game',{ loop: true, volume: 0.15 });
+        this.music.play();
+    }
+
+    createUi(){
+        this.xpBarBg = this.add.rectangle(10,10,880,14,0x1f2d3a).setOrigin(0,0);
+        this.xpBarBg.setScrollFactor(0);
+
+        this.xpBar = this.add.rectangle(10,10,0,14,0x3fc5d6).setOrigin(0,0);
+        this.xpBar.setScrollFactor(0);
+
+        this.levelText = this.add.text(900,6,'LV 1',{
+            fontFamily: 'Arial',
+            fontSize: 20,
+            color: '#FFF'
+        });
+        this.levelText.setScrollFactor(0);
+
+        this.heartText = this.add.text(10,30,'♥',{
+            fontFamily: 'Arial',
+            fontSize: 22,
+            color: '#e53935'
+        });
+        this.heartText.setScrollFactor(0);
+
+        this.hpBarBg = this.add.rectangle(36,34,200,16,0x1f2d3a).setOrigin(0,0);
+        this.hpBarBg.setScrollFactor(0);
+
+        this.hpBar = this.add.rectangle(36,34,200,16,0xe53935).setOrigin(0,0);
+        this.hpBar.setScrollFactor(0);
+
+        this.hpText = this.add.text(246,32,'100/100',{
+            fontFamily: 'Arial',
+            fontSize: 16,
+            color: '#FFF'
+        });
+        this.hpText.setScrollFactor(0);
+    }
+
+    displayStats(){
+        this.hpBar.setSize(200 * this.stats.hp / this.stats.maxHp,16);
+        this.hpText.setText(`${this.stats.hp}/${this.stats.maxHp}`);
+
+        this.xpBar.setSize(880 * this.stats.xp / this.stats.xpToLevel,14);
+        this.levelText.setText(`LV ${this.stats.level}`);
     }
 
     setupSpawner(){
@@ -98,13 +148,21 @@ class GameScene extends Phaser.Scene{
     }
 
     hitPlayer(){
-        if(this.isInvulnerable){
+        if(this.isInvulnerable || this.isTerminating){
             return;
         }
         this.isInvulnerable = true;
 
         this.stats.hp -= 10;
-        console.log(this.stats);
+
+        if(this.stats.hp <= 0){
+            this.stats.hp = 0;
+            this.displayStats();
+            this.gameOver();
+            return;
+        }
+
+        this.displayStats();
 
         this.sound.play('player_hit');
         this.player.setTint(0xff6666);
@@ -120,6 +178,35 @@ class GameScene extends Phaser.Scene{
                 this.player.clearTint();
                 this.isInvulnerable = false;
             }
+        });
+    }
+
+    gameOver(){
+        this.isTerminating = true;
+
+        this.time.removeAllEvents();
+
+        this.music.stop();
+        this.sound.play('game_over');
+
+        this.player.body.setVelocity(0,0);
+        this.player.setAlpha(1);
+        this.player.setAngle(0);
+        this.player.play('cat_die');
+
+        Phaser.Actions.Call(this.mice.getChildren(), (mouse) => {
+            mouse.body.setVelocity(0,0);
+            mouse.stop();
+        });
+
+        this.cameras.main.shake(500);
+
+        this.cameras.main.once(Phaser.Cameras.Scene2D.Events.SHAKE_COMPLETE, () => {
+            this.cameras.main.fadeOut(1000);
+        });
+
+        this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+            this.scene.start('home');
         });
     }
 
@@ -150,9 +237,21 @@ class GameScene extends Phaser.Scene{
             frameRate:12,
             repeat:-1
         });
+
+        this.anims.create({
+            key:'cat_die',
+            frames: this.anims.generateFrameNames('cat_die',{
+                frames:[0,1,2,3,4,5,6]
+            }),
+            frameRate:8
+        });
     }
 
     update(){
+        if(this.isTerminating){
+            return;
+        }
+
         Phaser.Actions.Call(this.mice.getChildren(), (mouse) => {
             const distance = Phaser.Math.Distance.Between(mouse.x,mouse.y,this.player.x,this.player.y);
 
