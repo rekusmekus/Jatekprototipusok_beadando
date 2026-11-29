@@ -20,6 +20,7 @@ class LoadingScene extends Phaser.Scene {
 
     preload(){
         this.load.image('xp','assets/img/xp_gem.png');
+        this.load.image('vacuum','assets/img/vacuum_clean.png');
 
         this.load.spritesheet('grass','assets/img/GRASS+.png',{
             frameWidth:16,

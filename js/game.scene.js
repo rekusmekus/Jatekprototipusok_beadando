@@ -43,7 +43,7 @@ class GameScene extends Phaser.Scene{
 
         this.setupSpawner();
 
-        this.physics.add.collider(this.mice,this.mice);
+        this.physics.add.collider(this.enemies,this.enemies);
 
         this.setupAttack();
 
@@ -100,14 +100,21 @@ class GameScene extends Phaser.Scene{
     }
 
     setupSpawner(){
-        this.mice = this.physics.add.group();
+        this.enemies = this.physics.add.group();
 
         this.time.addEvent({
             delay: 1000,
             repeat: -1,
             callback: () => {
                 for (let i = 0; i < this.miceCount; i++) {
-                    this.spawnMouse();
+                    if(this.stats.level >= 3 && Phaser.Math.RND.frac() < 0.3){
+                        continue;
+                    }
+                    this.spawnEnemy('mouse');
+                }
+
+                if(this.stats.level >= 3 && Phaser.Math.RND.frac() < 0.25){
+                    this.spawnEnemy('vacuum');
                 }
             }
         });
@@ -121,28 +128,59 @@ class GameScene extends Phaser.Scene{
         });
     }
 
-    spawnMouse(){
-        if(this.mice.countActive() >= 60){
+    spawnEnemy(type){
+        if(this.enemies.countActive() >= 60){
             return;
         }
 
         const x = Phaser.Math.Clamp(this.player.x + Phaser.Math.RND.pick([-560, 560]), 0, 1920);
         const y = Phaser.Math.Clamp(this.player.y + Phaser.Math.RND.between(-320, 320), 0, 1080);
 
-        const mouse = this.add.sprite(x,y,'mouse_run',0);
-        mouse.setScale(2);
-        this.physics.add.existing(mouse);
-        this.mice.add(mouse);
-        mouse.body.setSize(20,12);
-        mouse.play('mouse_run');
-        mouse.setData('canAttack',true);
-        mouse.setData('hp',this.mouseHp);
-        mouse.setData('isDead',false);
+        let enemy;
+
+        if(type == 'mouse'){
+            enemy = this.add.sprite(x,y,'mouse_run',0);
+            enemy.setScale(2);
+            this.physics.add.existing(enemy);
+            this.enemies.add(enemy);
+            enemy.body.setSize(20,12);
+            enemy.play('mouse_run');
+
+            enemy.setData('hp',this.mouseHp);
+            enemy.setData('speed',this.mouseSpeed);
+            enemy.setData('damage',10);
+            enemy.setData('range',45);
+            enemy.setData('xp',1);
+        }else{
+            enemy = this.add.sprite(x,y,'vacuum');
+            enemy.setScale(2.5);
+            this.physics.add.existing(enemy);
+            this.enemies.add(enemy);
+
+            enemy.setAngle(-6);
+            this.tweens.add({
+                targets: enemy,
+                angle: 6,
+                duration: 150,
+                yoyo: true,
+                repeat: -1
+            });
+
+            enemy.setData('hp',80);
+            enemy.setData('speed',50);
+            enemy.setData('damage',20);
+            enemy.setData('range',60);
+            enemy.setData('xp',3);
+        }
+
+        enemy.setData('type',type);
+        enemy.setData('canAttack',true);
+        enemy.setData('isDead',false);
 
         // random variation to avoid bunching up
-        mouse.setData('speed',this.mouseSpeed * Phaser.Math.RND.realInRange(0.8,1.2));
-        mouse.setData('offsetX',Phaser.Math.RND.between(-40,40));
-        mouse.setData('offsetY',Phaser.Math.RND.between(-40,40));
+        enemy.setData('speed',enemy.getData('speed') * Phaser.Math.RND.realInRange(0.8,1.2));
+        enemy.setData('offsetX',Phaser.Math.RND.between(-40,40));
+        enemy.setData('offsetY',Phaser.Math.RND.between(-40,40));
     }
 
     setupAttack(){
@@ -154,21 +192,21 @@ class GameScene extends Phaser.Scene{
             callback: () => this.shoot()
         });
 
-        this.physics.add.overlap(this.bullets,this.mice,(bullet,mouse) => this.hitMouse(bullet,mouse));
+        this.physics.add.overlap(this.bullets,this.enemies,(bullet,enemy) => this.hitEnemy(bullet,enemy));
     }
 
     shoot(){
         let target = null;
         let minDistance = this.attackRange;
 
-        Phaser.Actions.Call(this.mice.getChildren(), (mouse) => {
-            if(mouse.getData('isDead')){
+        Phaser.Actions.Call(this.enemies.getChildren(), (enemy) => {
+            if(enemy.getData('isDead')){
                 return;
             }
-            const distance = Phaser.Math.Distance.Between(mouse.x,mouse.y,this.player.x,this.player.y);
+            const distance = Phaser.Math.Distance.Between(enemy.x,enemy.y,this.player.x,this.player.y);
             if(distance < minDistance){
                 minDistance = distance;
-                target = mouse;
+                target = enemy;
             }
         });
 
@@ -188,39 +226,58 @@ class GameScene extends Phaser.Scene{
         });
     }
 
-    hitMouse(bullet,mouse){
-        if(mouse.getData('isDead')){
+    hitEnemy(bullet,enemy){
+        if(enemy.getData('isDead')){
             return;
         }
         bullet.destroy();
 
-        mouse.setData('hp',mouse.getData('hp') - this.damage);
+        enemy.setData('hp',enemy.getData('hp') - this.damage);
         this.sound.play('enemy_hit',{ volume: 0.5 });
 
-        if(mouse.getData('hp') <= 0){
-            this.killMouse(mouse);
+        if(enemy.getData('hp') <= 0){
+            this.killEnemy(enemy);
             return;
         }
 
-        mouse.play('mouse_damage');
-        mouse.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-            mouse.play('mouse_run');
-        });
+        if(enemy.getData('type') == 'mouse'){
+            enemy.play('mouse_damage');
+            enemy.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+                enemy.play('mouse_run');
+            });
+        }else{
+            enemy.setTint(0xff6666);
+            this.time.addEvent({
+                delay: 100,
+                repeat: 0,
+                callback: () => enemy.clearTint()
+            });
+        }
     }
 
-    killMouse(mouse){
-        mouse.setData('isDead',true);
-        this.tweens.killTweensOf(mouse);
-        mouse.body.setVelocity(0,0);
-        mouse.body.enable = false;
-        mouse.setAlpha(0.5);
+    killEnemy(enemy){
+        enemy.setData('isDead',true);
+        this.tweens.killTweensOf(enemy);
+        enemy.body.setVelocity(0,0);
+        enemy.body.enable = false;
+        enemy.setAlpha(0.5);
 
-        this.dropLoot(mouse.x,mouse.y);
+        this.dropLoot(enemy.x,enemy.y,enemy.getData('xp'));
 
-        mouse.play('mouse_die');
-        mouse.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-            mouse.destroy();
-        });
+        if(enemy.getData('type') == 'mouse'){
+            enemy.play('mouse_die');
+            enemy.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+                enemy.destroy();
+            });
+        }else{
+            this.tweens.add({
+                targets: enemy,
+                alpha: 0,
+                scale: 0,
+                duration: 300,
+                onComplete: () => enemy.destroy()
+            });
+        }
     }
 
     setupPickups(){
@@ -231,11 +288,13 @@ class GameScene extends Phaser.Scene{
         this.physics.add.overlap(this.player,this.foods,(player,food) => this.collectFood(food));
     }
 
-    dropLoot(x,y){
-        const gem = this.add.circle(x,y,7,0x76ff03);
-        gem.setStrokeStyle(2,0x0b3d0b);
-        this.physics.add.existing(gem);
-        this.xpGems.add(gem);
+    dropLoot(x,y,xp){
+        for (let i = 0; i < xp; i++) {
+            const gem = this.add.circle(x + i * 16,y,7,0x76ff03);
+            gem.setStrokeStyle(2,0x0b3d0b);
+            this.physics.add.existing(gem);
+            this.xpGems.add(gem);
+        }
 
         if(Phaser.Math.RND.frac() < this.foodChance){
             const food = this.add.sprite(x + 20,y,'food',Phaser.Math.RND.between(0,29));
@@ -340,19 +399,19 @@ class GameScene extends Phaser.Scene{
         this.tweens.resumeAll();
     }
 
-    mouseAttack(mouse){
-        mouse.setData('canAttack',false);
-        mouse.setFlipX(this.player.x < mouse.x);
+    enemyAttack(enemy){
+        enemy.setData('canAttack',false);
+        enemy.setFlipX(this.player.x < enemy.x);
 
         this.tweens.add({
-            targets: mouse,
-            x: mouse.x + (this.player.x - mouse.x) * 0.5,
-            y: mouse.y + (this.player.y - mouse.y) * 0.5,
+            targets: enemy,
+            x: enemy.x + (this.player.x - enemy.x) * 0.5,
+            y: enemy.y + (this.player.y - enemy.y) * 0.5,
             duration: 100,
             yoyo: true,
             onYoyo: () => {
-                if(!mouse.getData('isDead') && Phaser.Math.Distance.Between(mouse.x,mouse.y,this.player.x,this.player.y) < 50){
-                    this.hitPlayer();
+                if(!enemy.getData('isDead') && Phaser.Math.Distance.Between(enemy.x,enemy.y,this.player.x,this.player.y) < enemy.getData('range') + 5){
+                    this.hitPlayer(enemy.getData('damage'));
                 }
             }
         });
@@ -361,20 +420,20 @@ class GameScene extends Phaser.Scene{
             delay: 1000,
             repeat: 0,
             callback: () => {
-                if(mouse.active){
-                    mouse.setData('canAttack',true);
+                if(enemy.active){
+                    enemy.setData('canAttack',true);
                 }
             }
         });
     }
 
-    hitPlayer(){
+    hitPlayer(damage){
         if(this.isInvulnerable || this.isTerminating){
             return;
         }
         this.isInvulnerable = true;
 
-        this.stats.hp -= 10;
+        this.stats.hp -= damage;
 
         if(this.stats.hp <= 0){
             this.stats.hp = 0;
@@ -415,9 +474,9 @@ class GameScene extends Phaser.Scene{
         this.player.setAngle(0);
         this.player.play('cat_die');
 
-        Phaser.Actions.Call(this.mice.getChildren(), (mouse) => {
-            mouse.body.setVelocity(0,0);
-            mouse.stop();
+        Phaser.Actions.Call(this.enemies.getChildren(), (enemy) => {
+            enemy.body.setVelocity(0,0);
+            enemy.stop();
         });
 
         this.cameras.main.shake(500);
@@ -495,24 +554,26 @@ class GameScene extends Phaser.Scene{
             }
         });
 
-        Phaser.Actions.Call(this.mice.getChildren(), (mouse) => {
-            if(mouse.getData('isDead')){
+        Phaser.Actions.Call(this.enemies.getChildren(), (enemy) => {
+            if(enemy.getData('isDead')){
                 return;
             }
 
-            const distance = Phaser.Math.Distance.Between(mouse.x,mouse.y,this.player.x,this.player.y);
+            const distance = Phaser.Math.Distance.Between(enemy.x,enemy.y,this.player.x,this.player.y);
 
-            if(distance > 45){
-                this.physics.moveTo(mouse,
-                    this.player.x + mouse.getData('offsetX'),
-                    this.player.y + mouse.getData('offsetY'),
-                    mouse.getData('speed'));
-                mouse.setFlipX(mouse.body.velocity.x < 0);
+            if(distance > enemy.getData('range')){
+                this.physics.moveTo(enemy,
+                    this.player.x + enemy.getData('offsetX'),
+                    this.player.y + enemy.getData('offsetY'),
+                    enemy.getData('speed'));
+                if(enemy.getData('type') == 'mouse'){
+                    enemy.setFlipX(enemy.body.velocity.x < 0);
+                }
             }else{
-                mouse.body.setVelocity(0,0);
+                enemy.body.setVelocity(0,0);
 
-                if(mouse.getData('canAttack')){
-                    this.mouseAttack(mouse);
+                if(enemy.getData('canAttack')){
+                    this.enemyAttack(enemy);
                 }
             }
         });
