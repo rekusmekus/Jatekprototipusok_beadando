@@ -7,6 +7,7 @@ class GameScene extends Phaser.Scene{
         this.stats = { hp: 100, maxHp: 100, xp: 0, xpToLevel: 5, level: 1 };
         this.isInvulnerable = false;
         this.isTerminating = false;
+        this.isPaused = false;
 
         this.mouseSpeed = 80;
         this.mouseHp = 20;
@@ -16,6 +17,9 @@ class GameScene extends Phaser.Scene{
         this.attackDelay = 800;
         this.attackRange = 400;
         this.bulletSpeed = 400;
+
+        this.magnetRange = 100;
+        this.foodChance = 0.1;
     }
 
     create(){
@@ -31,6 +35,7 @@ class GameScene extends Phaser.Scene{
         this.physics.add.existing(this.player);
         this.player.body.setCollideWorldBounds(true);
         this.player.play('cat_idle');
+        this.player.setDepth(1);
 
         this.cameras.main.startFollow(this.player);
 
@@ -42,6 +47,8 @@ class GameScene extends Phaser.Scene{
 
         this.setupAttack();
 
+        this.setupPickups();
+
         this.createUi();
         this.displayStats();
 
@@ -51,37 +58,37 @@ class GameScene extends Phaser.Scene{
 
     createUi(){
         this.xpBarBg = this.add.rectangle(10,10,880,14,0x1f2d3a).setOrigin(0,0);
-        this.xpBarBg.setScrollFactor(0);
+        this.xpBarBg.setScrollFactor(0).setDepth(10);
 
         this.xpBar = this.add.rectangle(10,10,0,14,0x3fc5d6).setOrigin(0,0);
-        this.xpBar.setScrollFactor(0);
+        this.xpBar.setScrollFactor(0).setDepth(10);
 
         this.levelText = this.add.text(900,6,'LV 1',{
             fontFamily: 'Arial',
             fontSize: 20,
             color: '#FFF'
         });
-        this.levelText.setScrollFactor(0);
+        this.levelText.setScrollFactor(0).setDepth(10);
 
         this.heartText = this.add.text(10,30,'♥',{
             fontFamily: 'Arial',
             fontSize: 22,
             color: '#e53935'
         });
-        this.heartText.setScrollFactor(0);
+        this.heartText.setScrollFactor(0).setDepth(10);
 
         this.hpBarBg = this.add.rectangle(36,34,200,16,0x1f2d3a).setOrigin(0,0);
-        this.hpBarBg.setScrollFactor(0);
+        this.hpBarBg.setScrollFactor(0).setDepth(10);
 
         this.hpBar = this.add.rectangle(36,34,200,16,0xe53935).setOrigin(0,0);
-        this.hpBar.setScrollFactor(0);
+        this.hpBar.setScrollFactor(0).setDepth(10);
 
         this.hpText = this.add.text(246,32,'100/100',{
             fontFamily: 'Arial',
             fontSize: 16,
             color: '#FFF'
         });
-        this.hpText.setScrollFactor(0);
+        this.hpText.setScrollFactor(0).setDepth(10);
     }
 
     displayStats(){
@@ -141,7 +148,7 @@ class GameScene extends Phaser.Scene{
     setupAttack(){
         this.bullets = this.physics.add.group();
 
-        this.time.addEvent({
+        this.attackEvent = this.time.addEvent({
             delay: this.attackDelay,
             repeat: -1,
             callback: () => this.shoot()
@@ -206,11 +213,131 @@ class GameScene extends Phaser.Scene{
         this.tweens.killTweensOf(mouse);
         mouse.body.setVelocity(0,0);
         mouse.body.enable = false;
+        mouse.setAlpha(0.5);
+
+        this.dropLoot(mouse.x,mouse.y);
 
         mouse.play('mouse_die');
         mouse.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
             mouse.destroy();
         });
+    }
+
+    setupPickups(){
+        this.xpGems = this.physics.add.group();
+        this.foods = this.physics.add.group();
+
+        this.physics.add.overlap(this.player,this.xpGems,(player,gem) => this.collectXp(gem));
+        this.physics.add.overlap(this.player,this.foods,(player,food) => this.collectFood(food));
+    }
+
+    dropLoot(x,y){
+        const gem = this.add.circle(x,y,7,0x76ff03);
+        gem.setStrokeStyle(2,0x0b3d0b);
+        this.physics.add.existing(gem);
+        this.xpGems.add(gem);
+
+        if(Phaser.Math.RND.frac() < this.foodChance){
+            const food = this.add.sprite(x + 20,y,'food',Phaser.Math.RND.between(0,29));
+            food.setScale(2);
+            this.physics.add.existing(food);
+            this.foods.add(food);
+        }
+    }
+
+    collectXp(gem){
+        gem.destroy();
+        this.sound.play('xp_pickup',{ volume: 0.3 });
+
+        this.stats.xp++;
+
+        if(this.stats.xp >= this.stats.xpToLevel){
+            this.levelUp();
+        }
+
+        this.displayStats();
+    }
+
+    collectFood(food){
+        food.destroy();
+        this.sound.play('heal',{ volume: 0.5 });
+
+        this.stats.hp = Math.min(this.stats.hp + 20,this.stats.maxHp);
+
+        this.displayStats();
+    }
+
+    levelUp(){
+        this.stats.level++;
+        this.stats.xp -= this.stats.xpToLevel;
+        this.stats.xpToLevel += 5;
+
+        this.sound.play('level_up',{ volume: 0.5 });
+
+        this.showUpgrades();
+    }
+
+    showUpgrades(){
+        this.isPaused = true;
+        this.physics.pause();
+        this.time.paused = true;
+        this.tweens.pauseAll();
+
+        const upgrades = [
+            { text: '+10 sebzés', apply: () => this.damage += 10 },
+            { text: 'Gyorsabb lövés', apply: () => {
+                this.attackDelay = Math.max(200,this.attackDelay - 100);
+                this.attackEvent.delay = this.attackDelay;
+            }},
+            { text: '+20 max HP', apply: () => {
+                this.stats.maxHp += 20;
+                this.stats.hp += 20;
+            }},
+            { text: 'Gyorsabb futás', apply: () => this.playerSpeed += 30 }
+        ];
+
+        const choices = Phaser.Utils.Array.Shuffle(upgrades).slice(0,3);
+
+        this.upgradeUi = [];
+
+        const overlay = this.add.rectangle(0,0,960,540,0x000000,0.6).setOrigin(0,0);
+        this.upgradeUi.push(overlay);
+
+        const title = this.add.text(480,150,'LEVEL UP! Válassz:',{
+            fontFamily: 'Arial',
+            fontSize: 36,
+            color: '#3fc5d6'
+        }).setOrigin(0.5,0.5);
+        this.upgradeUi.push(title);
+
+        for (let i = 0; i < choices.length; i++) {
+            const button = this.add.rectangle(240 + i * 240,280,200,80,0x1f2d3a).setInteractive();
+            const buttonText = this.add.text(button.x,button.y,choices[i].text,{
+                fontFamily: 'Arial',
+                fontSize: 22,
+                color: '#FFF'
+            }).setOrigin(0.5,0.5);
+
+            button.on(Phaser.Input.Events.POINTER_DOWN, () => this.pickUpgrade(choices[i]));
+
+            this.upgradeUi.push(button,buttonText);
+        }
+
+        Phaser.Actions.Call(this.upgradeUi, (obj) => {
+            obj.setScrollFactor(0).setDepth(20);
+        });
+    }
+
+    pickUpgrade(upgrade){
+        upgrade.apply();
+        this.displayStats();
+
+        Phaser.Actions.Call(this.upgradeUi, (obj) => obj.destroy());
+
+        this.isPaused = false;
+        this.physics.resume();
+        this.time.paused = false;
+        this.tweens.resumeAll();
     }
 
     mouseAttack(mouse){
@@ -358,9 +485,15 @@ class GameScene extends Phaser.Scene{
     }
 
     update(){
-        if(this.isTerminating){
+        if(this.isTerminating || this.isPaused){
             return;
         }
+
+        Phaser.Actions.Call(this.xpGems.getChildren(), (gem) => {
+            if(Phaser.Math.Distance.Between(gem.x,gem.y,this.player.x,this.player.y) < this.magnetRange){
+                this.physics.moveToObject(gem,this.player,300);
+            }
+        });
 
         Phaser.Actions.Call(this.mice.getChildren(), (mouse) => {
             if(mouse.getData('isDead')){
