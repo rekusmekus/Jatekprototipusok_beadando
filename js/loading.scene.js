@@ -72,6 +72,21 @@ class LoadingScene extends Phaser.Scene {
             frameHeight:32
         });
 
+        this.load.spritesheet('dog_walk','assets/img/dog/Root_Walk.png',{
+            frameWidth:64,
+            frameHeight:64
+        });
+
+        this.load.spritesheet('dog_attack','assets/img/dog/Root_Attack.png',{
+            frameWidth:64,
+            frameHeight:64
+        });
+
+        this.load.spritesheet('dog_die','assets/img/dog/Root_Death.png',{
+            frameWidth:64,
+            frameHeight:64
+        });
+
         this.load.audio('xp_pickup','assets/audio/xp_pickup.wav');
         this.load.audio('heal','assets/audio/heal.wav');
         this.load.audio('level_up','assets/audio/level_up.wav');

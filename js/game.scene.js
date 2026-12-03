@@ -4,7 +4,7 @@ class GameScene extends Phaser.Scene{
     init(){
         this.playerSpeed = 200;
 
-        this.stats = { hp: 100, maxHp: 100, xp: 0, xpToLevel: 5, level: 1 };
+        this.stats = { hp: 100, maxHp: 100, xp: 0, xpToLevel: 5, level: 4 };
         this.isInvulnerable = false;
         this.isTerminating = false;
         this.isPaused = false;
@@ -116,6 +116,10 @@ class GameScene extends Phaser.Scene{
                 if(this.stats.level >= 3 && Phaser.Math.RND.frac() < 0.25){
                     this.spawnEnemy('vacuum');
                 }
+
+                if(this.stats.level >= 5 && Phaser.Math.RND.frac() < 0.3){
+                    this.spawnEnemy('dog');
+                }
             }
         });
 
@@ -151,6 +155,19 @@ class GameScene extends Phaser.Scene{
             enemy.setData('damage',10);
             enemy.setData('range',45);
             enemy.setData('xp',1);
+        }else if(type == 'dog'){
+            enemy = this.add.sprite(x,y,'dog_walk',8);
+            enemy.setScale(2);
+            this.physics.add.existing(enemy);
+            this.enemies.add(enemy);
+            enemy.body.setSize(24,20);
+            enemy.play('dog_walk');
+
+            enemy.setData('hp',40);
+            enemy.setData('speed',140);
+            enemy.setData('damage',15);
+            enemy.setData('range',45);
+            enemy.setData('xp',2);
         }else{
             enemy = this.add.sprite(x,y,'vacuum');
             enemy.setScale(2.5);
@@ -266,6 +283,11 @@ class GameScene extends Phaser.Scene{
 
         if(enemy.getData('type') == 'mouse'){
             enemy.play('mouse_die');
+            enemy.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+                enemy.destroy();
+            });
+        }else if(enemy.getData('type') == 'dog'){
+            enemy.play('dog_die');
             enemy.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
                 enemy.destroy();
             });
@@ -402,6 +424,13 @@ class GameScene extends Phaser.Scene{
     enemyAttack(enemy){
         enemy.setData('canAttack',false);
         enemy.setFlipX(this.player.x < enemy.x);
+
+        if(enemy.getData('type') == 'dog'){
+            enemy.play('dog_attack');
+            enemy.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+                enemy.play('dog_walk');
+            });
+        }
 
         this.tweens.add({
             targets: enemy,
@@ -541,6 +570,31 @@ class GameScene extends Phaser.Scene{
             }),
             frameRate:8
         });
+
+        this.anims.create({
+            key:'dog_walk',
+            frames: this.anims.generateFrameNames('dog_walk',{
+                frames:[8,9,10,11]
+            }),
+            frameRate:10,
+            repeat:-1
+        });
+
+        this.anims.create({
+            key:'dog_attack',
+            frames: this.anims.generateFrameNames('dog_attack',{
+                frames:[8,9,10,11]
+            }),
+            frameRate:12
+        });
+
+        this.anims.create({
+            key:'dog_die',
+            frames: this.anims.generateFrameNames('dog_die',{
+                frames:[8,9,10,11]
+            }),
+            frameRate:8
+        });
     }
 
     update(){
@@ -566,7 +620,7 @@ class GameScene extends Phaser.Scene{
                     this.player.x + enemy.getData('offsetX'),
                     this.player.y + enemy.getData('offsetY'),
                     enemy.getData('speed'));
-                if(enemy.getData('type') == 'mouse'){
+                if(enemy.getData('type') != 'vacuum'){
                     enemy.setFlipX(enemy.body.velocity.x < 0);
                 }
             }else{
