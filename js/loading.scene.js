@@ -87,6 +87,16 @@ class LoadingScene extends Phaser.Scene {
             frameHeight:64
         });
 
+        this.load.spritesheet('wolf','assets/img/boss/boss_wolf.png',{
+            frameWidth:64,
+            frameHeight:32
+        });
+
+        this.load.spritesheet('wolf_howl','assets/img/boss/boss_wolf.png',{
+            frameWidth:64,
+            frameHeight:48
+        });
+
         this.load.audio('xp_pickup','assets/audio/xp_pickup.wav');
         this.load.audio('heal','assets/audio/heal.wav');
         this.load.audio('level_up','assets/audio/level_up.wav');
@@ -94,6 +104,7 @@ class LoadingScene extends Phaser.Scene {
         this.load.audio('enemy_hit','assets/audio/enemy_hit.wav');
         this.load.audio('game_over','assets/audio/game_over.wav');
         this.load.audio('victory','assets/audio/victory.wav');
+        this.load.audio('wolf_howl','assets/audio/wolf_howl.wav');
         this.load.audio('music_game','assets/audio/music_game.ogg');
         this.load.audio('music_boss','assets/audio/music_boss.ogg');
     }

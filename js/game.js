@@ -10,6 +10,7 @@ const game = new Phaser.Game({
     width: 960,
     height: 540,
     scene: [loadingScene,homeScene,gameScene],
+    pixelArt: true,
     physics:{
         default:'arcade',
         arcade: {

@@ -4,7 +4,7 @@ class GameScene extends Phaser.Scene{
     init(){
         this.playerSpeed = 200;
 
-        this.stats = { hp: 100, maxHp: 100, xp: 0, xpToLevel: 5, level: 4 };
+        this.stats = { hp: 100, maxHp: 100, xp: 0, xpToLevel: 5, level: 9 };
         this.isInvulnerable = false;
         this.isTerminating = false;
         this.isPaused = false;
@@ -20,6 +20,8 @@ class GameScene extends Phaser.Scene{
 
         this.magnetRange = 100;
         this.foodChance = 0.1;
+
+        this.xpGain = 11;
     }
 
     create(){
@@ -102,7 +104,7 @@ class GameScene extends Phaser.Scene{
     setupSpawner(){
         this.enemies = this.physics.add.group();
 
-        this.time.addEvent({
+        this.spawnEvent = this.time.addEvent({
             delay: 1000,
             repeat: -1,
             callback: () => {
@@ -123,7 +125,7 @@ class GameScene extends Phaser.Scene{
             }
         });
 
-        this.time.addEvent({
+        this.waveEvent = this.time.addEvent({
             delay: 15000,
             repeat: -1,
             callback: () => {
@@ -168,6 +170,19 @@ class GameScene extends Phaser.Scene{
             enemy.setData('damage',15);
             enemy.setData('range',45);
             enemy.setData('xp',2);
+        }else if(type == 'wolf'){
+            enemy = this.add.sprite(x,y,'wolf',45);
+            enemy.setScale(1.5);
+            this.physics.add.existing(enemy);
+            this.enemies.add(enemy);
+            enemy.body.setSize(50,20);
+            enemy.play('wolf_run');
+
+            enemy.setData('hp',30);
+            enemy.setData('speed',220);
+            enemy.setData('damage',10);
+            enemy.setData('range',50);
+            enemy.setData('xp',2);
         }else{
             enemy = this.add.sprite(x,y,'vacuum');
             enemy.setScale(2.5);
@@ -198,6 +213,8 @@ class GameScene extends Phaser.Scene{
         enemy.setData('speed',enemy.getData('speed') * Phaser.Math.RND.realInRange(0.8,1.2));
         enemy.setData('offsetX',Phaser.Math.RND.between(-40,40));
         enemy.setData('offsetY',Phaser.Math.RND.between(-40,40));
+
+        return enemy;
     }
 
     setupAttack(){
@@ -252,6 +269,10 @@ class GameScene extends Phaser.Scene{
         enemy.setData('hp',enemy.getData('hp') - this.damage);
         this.sound.play('enemy_hit',{ volume: 0.5 });
 
+        if(enemy.getData('type') == 'boss'){
+            this.bossBar.setSize(600 * Math.max(enemy.getData('hp'),0) / enemy.getData('maxHp'),16);
+        }
+
         if(enemy.getData('hp') <= 0){
             this.killEnemy(enemy);
             return;
@@ -291,6 +312,17 @@ class GameScene extends Phaser.Scene{
             enemy.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
                 enemy.destroy();
             });
+        }else if(enemy.getData('type') == 'wolf'){
+            enemy.play('wolf_die');
+            enemy.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+                enemy.destroy();
+            });
+        }else if(enemy.getData('type') == 'boss'){
+            enemy.setAlpha(1);
+            enemy.clearTint();
+            enemy.setOrigin(0.5,0.5);
+            enemy.play('wolf_die');
+            this.victory();
         }else{
             this.tweens.add({
                 targets: enemy,
@@ -330,7 +362,7 @@ class GameScene extends Phaser.Scene{
         gem.destroy();
         this.sound.play('xp_pickup',{ volume: 0.3 });
 
-        this.stats.xp++;
+        this.stats.xp += this.xpGain;
 
         if(this.stats.xp >= this.stats.xpToLevel){
             this.levelUp();
@@ -355,7 +387,66 @@ class GameScene extends Phaser.Scene{
 
         this.sound.play('level_up',{ volume: 0.5 });
 
+        if(this.stats.level == 10){
+            this.spawnBoss();
+        }
+
         this.showUpgrades();
+    }
+
+    spawnBoss(){
+        this.spawnEvent.remove();
+        this.waveEvent.remove();
+
+        this.music.stop();
+        this.music = this.sound.add('music_boss',{ loop: true, volume: 0.15 });
+        this.music.play();
+
+        const x = Phaser.Math.Clamp(this.player.x + 400, 0, 1920);
+
+        this.boss = this.add.sprite(x,this.player.y,'wolf',45);
+        this.boss.setScale(3);
+        this.physics.add.existing(this.boss);
+        this.enemies.add(this.boss);
+        this.boss.body.setSize(50,20);
+        this.boss.body.setImmovable(true);
+        this.boss.body.setCollideWorldBounds(true);
+        this.boss.play('wolf_run');
+
+        this.boss.setData('type','boss');
+        this.boss.setData('hp',800);
+        this.boss.setData('maxHp',800);
+        this.boss.setData('speed',110);
+        this.boss.setData('damage',30);
+        this.boss.setData('range',70);
+        this.boss.setData('xp',0);
+        this.boss.setData('canAttack',true);
+        this.boss.setData('isDead',false);
+        this.boss.setData('offsetX',0);
+        this.boss.setData('offsetY',0);
+        this.boss.setData('isBusy',false);
+        this.boss.setData('isCharging',false);
+
+        this.bossSkillCount = 0;
+
+        this.time.addEvent({
+            delay: 3000,
+            repeat: -1,
+            callback: () => this.bossSkill()
+        });
+
+        this.bossText = this.add.text(480,480,'FARKAS',{
+            fontFamily: 'Arial',
+            fontSize: 20,
+            color: '#FFF'
+        }).setOrigin(0.5,0.5);
+        this.bossText.setScrollFactor(0).setDepth(10);
+
+        this.bossBarBg = this.add.rectangle(180,500,600,16,0x1f2d3a).setOrigin(0,0);
+        this.bossBarBg.setScrollFactor(0).setDepth(10);
+
+        this.bossBar = this.add.rectangle(180,500,600,16,0x8e24aa).setOrigin(0,0);
+        this.bossBar.setScrollFactor(0).setDepth(10);
     }
 
     showUpgrades(){
@@ -429,6 +520,15 @@ class GameScene extends Phaser.Scene{
             enemy.play('dog_attack');
             enemy.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
                 enemy.play('dog_walk');
+            });
+        }
+
+        if(enemy.getData('type') == 'boss' || enemy.getData('type') == 'wolf'){
+            enemy.play('wolf_attack');
+            enemy.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+                if(!enemy.getData('isDead')){
+                    enemy.play('wolf_run');
+                }
             });
         }
 
@@ -519,6 +619,120 @@ class GameScene extends Phaser.Scene{
         });
     }
 
+    bossSkill(){
+        if(this.boss.getData('isDead') || this.boss.getData('isBusy')){
+            return;
+        }
+
+        this.tweens.killTweensOf(this.boss);
+        this.boss.setData('isBusy',true);
+        this.boss.body.setVelocity(0,0);
+        this.boss.setFlipX(this.player.x < this.boss.x);
+
+        this.bossSkillCount++;
+
+        if(this.bossSkillCount % 3 == 0){
+            this.bossHowl();
+        }else{
+            this.bossCharge();
+        }
+    }
+
+    bossCharge(){
+        this.boss.stop();
+        this.boss.setTint(0xff3333);
+
+        this.tweens.add({
+            targets: this.boss,
+            alpha: 0.4,
+            duration: 100,
+            yoyo: true,
+            repeat: 2,
+            onComplete: () => {
+                if(this.isTerminating){
+                    return;
+                }
+                this.boss.setAlpha(1);
+                this.boss.clearTint();
+                this.boss.setFlipX(this.player.x < this.boss.x);
+                this.boss.play('wolf_run');
+                this.boss.setData('isCharging',true);
+                const distance = Phaser.Math.Distance.Between(this.boss.x,this.boss.y,this.player.x,this.player.y);
+                this.physics.moveTo(this.boss,this.player.x,this.player.y,900);
+
+                this.time.addEvent({
+                    delay: distance / 900 * 1000,
+                    repeat: 0,
+                    callback: () => {
+                        this.boss.setData('isCharging',false);
+                        this.boss.setData('isBusy',false);
+                    }
+                });
+            }
+        });
+    }
+
+    bossHowl(){
+        this.boss.setOrigin(0.5,0.667);
+        this.boss.play('wolf_howl');
+        this.sound.play('wolf_howl',{ volume: 0.6 });
+        this.cameras.main.shake(300,0.005);
+
+        this.boss.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+            if(this.boss.getData('isDead')){
+                return;
+            }
+            this.boss.setOrigin(0.5,0.5);
+            this.boss.play('wolf_run');
+
+            const count = Phaser.Math.RND.between(2,3);
+            for (let i = 0; i < count; i++) {
+                const wolf = this.spawnEnemy('wolf');
+                if(wolf){
+                    wolf.setPosition(
+                        this.boss.x + Phaser.Math.RND.between(-80,80),
+                        this.boss.y + Phaser.Math.RND.between(-80,80));
+                }
+            }
+
+            this.boss.setData('isBusy',false);
+        });
+    }
+
+    victory(){
+        this.isTerminating = true;
+
+        this.time.removeAllEvents();
+
+        this.music.stop();
+        this.sound.play('victory');
+
+        this.player.body.setVelocity(0,0);
+        this.player.setAngle(0);
+        this.player.play('cat_idle');
+
+        Phaser.Actions.Call(this.enemies.getChildren(), (enemy) => {
+            enemy.body.setVelocity(0,0);
+        });
+
+        this.victoryText = this.add.text(480,270,'GYŐZELEM!',{
+            fontFamily: 'Arial',
+            fontSize: 56,
+            color: '#ffd54f'
+        }).setOrigin(0.5,0.5);
+        this.victoryText.setScrollFactor(0).setDepth(20);
+
+        this.time.addEvent({
+            delay: 3000,
+            repeat: 0,
+            callback: () => this.cameras.main.fadeOut(1000)
+        });
+
+        this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+            this.scene.start('home');
+        });
+    }
+
     createAnimations(){
         this.anims.create({
             key:'cat_idle',
@@ -595,6 +809,39 @@ class GameScene extends Phaser.Scene{
             }),
             frameRate:8
         });
+
+        this.anims.create({
+            key:'wolf_run',
+            frames: this.anims.generateFrameNames('wolf',{
+                frames:[45,46,47,48,49]
+            }),
+            frameRate:10,
+            repeat:-1
+        });
+
+        this.anims.create({
+            key:'wolf_attack',
+            frames: this.anims.generateFrameNames('wolf',{
+                frames:[55,56,57,58,59]
+            }),
+            frameRate:12
+        });
+
+        this.anims.create({
+            key:'wolf_howl',
+            frames: this.anims.generateFrameNames('wolf_howl',{
+                frames:[15,16,17,18,18,18]
+            }),
+            frameRate:6
+        });
+
+        this.anims.create({
+            key:'wolf_die',
+            frames: this.anims.generateFrameNames('wolf',{
+                frames:[5,6,7,8]
+            }),
+            frameRate:6
+        });
     }
 
     update(){
@@ -614,6 +861,14 @@ class GameScene extends Phaser.Scene{
             }
 
             const distance = Phaser.Math.Distance.Between(enemy.x,enemy.y,this.player.x,this.player.y);
+
+            if(enemy.getData('isCharging') && distance < 100){
+                this.hitPlayer(40);
+            }
+
+            if(enemy.getData('isBusy')){
+                return;
+            }
 
             if(distance > enemy.getData('range')){
                 this.physics.moveTo(enemy,
