@@ -4,7 +4,7 @@ class GameScene extends Phaser.Scene{
     init(){
         this.playerSpeed = 200;
 
-        this.stats = { hp: 100, maxHp: 100, xp: 0, xpToLevel: 5, level: 9 };
+        this.stats = { hp: 100, maxHp: 100, xp: 0, xpToLevel: 5, level: 1 };
         this.isInvulnerable = false;
         this.isTerminating = false;
         this.isPaused = false;
@@ -21,7 +21,7 @@ class GameScene extends Phaser.Scene{
         this.magnetRange = 100;
         this.foodChance = 0.1;
 
-        this.xpGain = 11;
+        this.xpGain = 1;
     }
 
     create(){
