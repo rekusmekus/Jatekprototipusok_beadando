@@ -603,7 +603,7 @@ class GameScene extends Phaser.Scene{
             alpha: 0.3,
             duration: 100,
             yoyo: true,
-            repeat: 4,
+            repeat: 1,
             onComplete: () => {
                 this.player.setAlpha(1);
                 this.player.clearTint();
