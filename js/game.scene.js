@@ -27,6 +27,8 @@ class GameScene extends Phaser.Scene{
     create(){
         this.bg = this.add.tileSprite(0,0,1920,1080,'grass',56).setOrigin(0,0);
 
+        this.createDecorations();
+
         this.physics.world.setBounds(0,0,1920,1080);
         this.cameras.main.setBounds(0,0,1920,1080);
 
@@ -56,6 +58,26 @@ class GameScene extends Phaser.Scene{
 
         this.music = this.sound.add('music_game',{ loop: true, volume: 0.15 });
         this.music.play();
+    }
+
+    createDecorations(){
+        const grassFrames = [52,100,102,104,152,154,200];
+
+        const grassVariation = 600;
+        for (let i = 0; i < grassVariation; i++) {
+            const x = Phaser.Math.RND.between(0,119) * 16;
+            const y = Phaser.Math.RND.between(0,67) * 16;
+            this.add.image(x,y,'grass',Phaser.Math.RND.pick(grassFrames)).setOrigin(0,0);
+        }
+
+        const decorFrames = [286,290,300,301,302,303,305,306,316,317,325,326,327,337,338];
+
+        const decorVariation = 70;
+        for (let i = 0; i < decorVariation; i++) {
+            const x = Phaser.Math.RND.between(0,1920);
+            const y = Phaser.Math.RND.between(0,1080);
+            this.add.image(x,y,'grass',Phaser.Math.RND.pick(decorFrames)).setScale(2);
+        }
     }
 
     createUi(){
