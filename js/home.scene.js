@@ -48,8 +48,6 @@ class HomeScene extends Phaser.Scene {
         banner.lineStyle(4, 0x0f220d, 1);
         banner.strokeRect(bannerX - bannerWidth / 2, bannerY - bannerHeight / 2, bannerWidth, bannerHeight);
 
-
-//Jatekneve
         const titleText = this.add.text(bannerX, bannerY - 22, 'Purrfect Survival', {
             fontFamily: 'monospace',
             fontSize: '40px',
@@ -65,57 +63,27 @@ class HomeScene extends Phaser.Scene {
             fontSize: '14px',
             color: '#c8e6c9'
         }).setOrigin(0.5);
-
-        this.tweens.add({
-            targets: titleText,
-            y: titleText.y - 4,
-            duration: 1400,
-            yoyo: true,
-            repeat: -1,
-            ease: 'Sine.easeInOut'
-        });
-
-
-
-        // Cicus alatt legyen kör, hogy kiemelje
+        
         const catY = 290;
         const catRing = this.add.graphics();
         catRing.lineStyle(2, 0xffffff, 0.75);
         catRing.strokeEllipse(width / 2, catY + 34, 86, 22);
 
-        // Cicus a kör közepén
-        if (this.textures.exists('cat_run')) {
-            this.add.sprite(width / 2, 285, 'cat_run', 0)
-                .setScale(3)
-                .setFlipX(true);
-        }
-
-        // Kutyuska
-        if (this.textures.exists('dog_attack')) {
-            this.add.sprite(width * 0.7, 320, 'dog_attack', 5)
-                .setScale(2)
-                .setFlipX(false);
-        }
-
-        // Porszívó
-        if (this.textures.exists('vacuum')) {
-            this.add.image(width * 0.4, 260, 'vacuum').setScale(2);
-        }
-
+        this.add.sprite(width / 2, 285, 'cat_run', 0).setScale(3).setFlipX(true);
+        this.add.sprite(width * 0.7, 320, 'dog_attack', 5).setScale(2);
+        this.add.image(width * 0.4, 260, 'vacuum').setScale(2);
 
         const leftMouse = this.add.sprite(width * 0.2, 390, 'mouse_run_sheet', 0).setScale(2);
-        const rightMouse = this.add.sprite(width * 0.8, 250, 'mouse_run_sheet', 0).setScale(2);
-        rightMouse.setFlipX(true);
-        leftMouse.play('home_mouse_run');
-        rightMouse.play('home_mouse_run');
+        const rightMouse = this.add.sprite(width * 0.8, 250, 'mouse_run_sheet', 0).setScale(2).setFlipX(true);
 
-        // Kajcsi
-        if (this.textures.exists('food')) {
-            this.add.sprite(width * 0.2, 275, 'food', 15).setScale(2.2);
-            this.add.sprite(width * 0.65, 230, 'food', 26).setScale(2.2);
+        if (this.anims.exists('home_mouse_run')) {
+            leftMouse.play('home_mouse_run');
+            rightMouse.play('home_mouse_run');
         }
 
-        // Start gomb
+        this.add.sprite(width * 0.2, 275, 'food', 15).setScale(2.2);
+        this.add.sprite(width * 0.65, 230, 'food', 26).setScale(2.2);
+
         const btnW = 320;
         const btnH = 58;
         const btnX = width / 2;

@@ -25,6 +25,7 @@ class GameScene extends Phaser.Scene{
     }
 
     create(){
+        
         this.bg = this.add.tileSprite(0,0,1920,1080,'grass',56).setOrigin(0,0);
 
         this.createDecorations();
@@ -58,6 +59,7 @@ class GameScene extends Phaser.Scene{
 
         this.music = this.sound.add('music_game',{ loop: true, volume: 0.15 });
         this.music.play();
+       
     }
 
     createDecorations(){
@@ -80,48 +82,102 @@ class GameScene extends Phaser.Scene{
         }
     }
 
-    createUi(){
-        this.xpBarBg = this.add.rectangle(10,10,880,14,0x1f2d3a).setOrigin(0,0);
-        this.xpBarBg.setScrollFactor(0).setDepth(10);
 
-        this.xpBar = this.add.rectangle(10,10,0,14,0x3fc5d6).setOrigin(0,0);
-        this.xpBar.setScrollFactor(0).setDepth(10);
 
-        this.levelText = this.add.text(900,6,'LV 1',{
-            fontFamily: 'Arial',
-            fontSize: 20,
-            color: '#FFF'
-        });
-        this.levelText.setScrollFactor(0).setDepth(10);
 
-        this.heartText = this.add.text(10,30,'♥',{
-            fontFamily: 'Arial',
-            fontSize: 22,
-            color: '#e53935'
-        });
-        this.heartText.setScrollFactor(0).setDepth(10);
 
-        this.hpBarBg = this.add.rectangle(36,34,200,16,0x1f2d3a).setOrigin(0,0);
-        this.hpBarBg.setScrollFactor(0).setDepth(10);
 
-        this.hpBar = this.add.rectangle(36,34,200,16,0xe53935).setOrigin(0,0);
-        this.hpBar.setScrollFactor(0).setDepth(10);
+   createUi() {
+        const leftX = 20;
+        const rightX = 940;
+        const totalW = rightX - leftX; // 920px
 
-        this.hpText = this.add.text(246,32,'100/100',{
-            fontFamily: 'Arial',
-            fontSize: 16,
-            color: '#FFF'
-        });
-        this.hpText.setScrollFactor(0).setDepth(10);
+        // 1. Felső XP-sáv (pontosan a bal és jobb panel szélei között)
+        const xpY = 16;
+        const xpH = 14;
+        this.add.rectangle(leftX, xpY + 2, totalW, xpH, 0x0b170a)
+            .setOrigin(0, 0).setScrollFactor(0).setDepth(10);
+        this.xpBarBg = this.add.rectangle(leftX, xpY, totalW, xpH, 0x162b14)
+            .setOrigin(0, 0).setStrokeStyle(2, 0xf2be49)
+            .setScrollFactor(0).setDepth(10);
+
+        this.xpMaxWidth = totalW - 6;
+        this.xpBar = this.add.rectangle(leftX + 3, xpY + xpH / 2, 0, xpH - 6, 0x3fc5d6)
+            .setOrigin(0, 0.5).setScrollFactor(0).setDepth(11);
+
+        // 2. Kompakt HP-panel bal felül
+        const hudY = 36;
+        const hudH = 30;
+        const hpW = 240;
+
+        this.add.rectangle(leftX, hudY + 2, hpW, hudH, 0x0b170a)
+            .setOrigin(0, 0).setScrollFactor(0).setDepth(10);
+        this.add.rectangle(leftX, hudY, hpW, hudH, 0x1b3b18, 0.95)
+            .setOrigin(0, 0).setStrokeStyle(2, 0xf2be49)
+            .setScrollFactor(0).setDepth(10);
+
+        this.heartText = this.add.text(leftX + 16, hudY + hudH / 2, '♥', {
+            fontFamily: 'monospace',
+            fontSize: '18px',
+            color: '#ff5252',
+            stroke: '#10240e',
+            strokeThickness: 3
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(11);
+
+        this.hpMaxWidth = 110;
+        this.hpBarBg = this.add.rectangle(leftX + 30, hudY + hudH / 2, this.hpMaxWidth, 14, 0x10240e)
+            .setOrigin(0, 0.5).setScrollFactor(0).setDepth(11);
+        this.hpBar = this.add.rectangle(leftX + 30, hudY + hudH / 2, this.hpMaxWidth, 14, 0xe53935)
+            .setOrigin(0, 0.5).setScrollFactor(0).setDepth(11);
+
+        this.hpText = this.add.text(leftX + hpW - 10, hudY + hudH / 2, '100/100', {
+            fontFamily: 'monospace',
+            fontSize: '14px',
+            fontStyle: 'bold',
+            color: '#fff6d6',
+            stroke: '#10240e',
+            strokeThickness: 3
+        }).setOrigin(1, 0.5).setScrollFactor(0).setDepth(11);
+
+        // 3. Kompakt LV jelvény jobb felül
+        const lvW = 84;
+        const lvX = rightX - lvW;
+
+        this.add.rectangle(lvX, hudY + 2, lvW, hudH, 0x0b170a)
+            .setOrigin(0, 0).setScrollFactor(0).setDepth(10);
+        this.add.rectangle(lvX, hudY, lvW, hudH, 0x1b3b18, 0.96)
+            .setOrigin(0, 0).setStrokeStyle(2, 0xf2be49)
+            .setScrollFactor(0).setDepth(10);
+
+        this.levelText = this.add.text(lvX + lvW / 2, hudY + hudH / 2, 'LV 1', {
+            fontFamily: 'monospace',
+            fontSize: '16px',
+            fontStyle: 'bold',
+            color: '#ffcf5c',
+            stroke: '#10240e',
+            strokeThickness: 3
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(11);
     }
 
-    displayStats(){
-        this.hpBar.setSize(200 * this.stats.hp / this.stats.maxHp,16);
-        this.hpText.setText(`${this.stats.hp}/${this.stats.maxHp}`);
-
-        this.xpBar.setSize(880 * this.stats.xp / this.stats.xpToLevel,14);
-        this.levelText.setText(`LV ${this.stats.level}`);
+    displayStats() {
+        if (this.hpText) {
+            this.hpText.setText(`${this.stats.hp}/${this.stats.maxHp}`);
+        }
+        if (this.hpBar) {
+            const hpRatio = Phaser.Math.Clamp(this.stats.hp / this.stats.maxHp, 0, 1);
+            this.hpBar.width = (this.hpMaxWidth || 110) * hpRatio;
+        }
+        if (this.xpBar && this.stats.xpToLevel > 0) {
+            const xpRatio = Phaser.Math.Clamp(this.stats.xp / this.stats.xpToLevel, 0, 1);
+            this.xpBar.width = (this.xpMaxWidth || 914) * xpRatio;
+        }
+        if (this.levelText) {
+            this.levelText.setText(`LV ${this.stats.level}`);
+        }
     }
+
+
+
 
     setupSpawner(){
         this.enemies = this.physics.add.group();
@@ -471,57 +527,159 @@ class GameScene extends Phaser.Scene{
         this.bossBar.setScrollFactor(0).setDepth(10);
     }
 
-    showUpgrades(){
+     showUpgrades() {
         this.isPaused = true;
         this.physics.pause();
         this.time.paused = true;
         this.tweens.pauseAll();
 
         const upgrades = [
-            { text: '+10 sebzés', apply: () => this.damage += 10 },
-            { text: 'Gyorsabb lövés', apply: () => {
-                this.attackDelay = Math.max(200,this.attackDelay - 100);
-                this.attackEvent.delay = this.attackDelay;
-            }},
-            { text: '+20 max HP', apply: () => {
-                this.stats.maxHp += 20;
-                this.stats.hp += 20;
-            }},
-            { text: 'Gyorsabb futás', apply: () => this.playerSpeed += 30 }
+            {
+                text: '+10 sebzés',
+                badge: '+ATK',
+                desc: 'Nagyobb sebzés\naz ellenségekre',
+                accent: 0xf2be49,
+                apply: () => { this.damage += 10; }
+            },
+            {
+                text: 'Gyorsabb lövés',
+                badge: '+Fire',
+                desc: 'Csökkenti a támadási\nidőközöket',
+                accent: 0xffcf5c,
+                apply: () => {
+                    this.attackDelay = Math.max(200, this.attackDelay - 100);
+                    this.attackEvent.delay = this.attackDelay;
+                }
+            },
+            {
+                text: '+20 max HP',
+                badge: '+HP',
+                desc: 'Növeli a max HP-t\nés +20 HP-t tölt vissza',
+                accent: 0x66bb6a,
+                apply: () => {
+                    this.stats.maxHp += 20;
+                    this.stats.hp += 20;
+                }
+            },
+            {
+                text: 'Gyorsabb futás',
+                badge: '+SPD',
+                desc: 'Gyorsabb mozgás\na pályán',
+                accent: 0x80cbc4,
+                apply: () => {
+                    this.playerSpeed += 30;
+                }
+            }
         ];
 
-        const choices = Phaser.Utils.Array.Shuffle(upgrades).slice(0,3);
-
+        const choices = Phaser.Utils.Array.Shuffle(upgrades).slice(0, 3);
         this.upgradeUi = [];
 
-        const overlay = this.add.rectangle(0,0,960,540,0x000000,0.6).setOrigin(0,0);
+        const overlay = this.add.rectangle(0, 0, 960, 540, 0x081207, 0.72).setOrigin(0, 0);
         this.upgradeUi.push(overlay);
 
-        const title = this.add.text(480,150,'LEVEL UP! Válassz:',{
-            fontFamily: 'Arial',
-            fontSize: 36,
-            color: '#3fc5d6'
-        }).setOrigin(0.5,0.5);
-        this.upgradeUi.push(title);
+        const headerW = 460;
+        const headerH = 74;
+        const headerX = 480;
+        const headerY = 95;
+
+        const headerShadow = this.add.rectangle(headerX, headerY + 5, headerW, headerH, 0x0b170a, 1);
+        const headerBox = this.add.rectangle(headerX, headerY, headerW, headerH, 0x1b3b18, 0.96)
+            .setStrokeStyle(3, 0xf2be49);
+
+        const title = this.add.text(headerX, headerY - 10, 'LEVEL UP!', {
+            fontFamily: 'monospace',
+            fontSize: '28px',
+            fontStyle: 'bold',
+            color: '#ffcf5c',
+            stroke: '#10240e',
+            strokeThickness: 5
+        }).setOrigin(0.5);
+
+        const subtitle = this.add.text(headerX, headerY + 18, 'Válassz egy fejlesztést:', {
+            fontFamily: 'monospace',
+            fontSize: '14px',
+            color: '#e8f5e9'
+        }).setOrigin(0.5);
+
+        this.upgradeUi.push(headerShadow, headerBox, title, subtitle);
+
+        const cardW = 245;
+        const cardH = 210;
+        const cardY = 295;
+        const gap = 36;
+        const totalW = choices.length * cardW + (choices.length - 1) * gap;
+        const startX = (960 - totalW) / 2 + cardW / 2;
 
         for (let i = 0; i < choices.length; i++) {
-            const button = this.add.rectangle(240 + i * 240,280,200,80,0x1f2d3a).setInteractive();
-            const buttonText = this.add.text(button.x,button.y,choices[i].text,{
-                fontFamily: 'Arial',
-                fontSize: 22,
-                color: '#FFF'
-            }).setOrigin(0.5,0.5);
+            const choice = choices[i];
+            const cx = startX + i * (cardW + gap);
 
-            button.on(Phaser.Input.Events.POINTER_DOWN, () => this.pickUpgrade(choices[i]));
+            const shadow = this.add.rectangle(cx, cardY + 6, cardW, cardH, 0x0a1409, 1);
+            const card = this.add.rectangle(cx, cardY, cardW, cardH, 0x162b14, 0.96)
+                .setStrokeStyle(3, 0x2f5929)
+                .setInteractive({ useHandCursor: true });
 
-            this.upgradeUi.push(button,buttonText);
+            const badgeBg = this.add.rectangle(cx, cardY - 62, 86, 30, 0x22421e, 1)
+                .setStrokeStyle(2, choice.accent);
+
+            const badgeText = this.add.text(cx, cardY - 62, choice.badge, {
+                fontFamily: 'monospace',
+                fontSize: '15px',
+                fontStyle: 'bold',
+                color: '#fff6d6'
+            }).setOrigin(0.5);
+
+            const buttonText = this.add.text(cx, cardY - 10, choice.text, {
+                fontFamily: 'monospace',
+                fontSize: '20px',
+                fontStyle: 'bold',
+                color: '#fff6d6',
+                stroke: '#10240e',
+                strokeThickness: 4
+            }).setOrigin(0.5);
+
+            const descText = this.add.text(cx, cardY + 46, choice.desc, {
+                fontFamily: 'monospace',
+                fontSize: '13px',
+                align: 'center',
+                lineSpacing: 5,
+                color: '#c8e6c9'
+            }).setOrigin(0.5);
+
+            card.on(Phaser.Input.Events.POINTER_OVER, () => {
+                card.setFillStyle(0x22441e, 1);
+                card.setStrokeStyle(3, 0xffcf5c);
+                card.y = cardY - 4;
+                shadow.y = cardY + 2;
+                badgeBg.y = cardY - 66;
+                badgeText.y = cardY - 66;
+                buttonText.y = cardY - 14;
+                descText.y = cardY + 42;
+            });
+
+            card.on(Phaser.Input.Events.POINTER_OUT, () => {
+                card.setFillStyle(0x162b14, 0.96);
+                card.setStrokeStyle(3, 0x2f5929);
+                card.y = cardY;
+                shadow.y = cardY + 6;
+                badgeBg.y = cardY - 62;
+                badgeText.y = cardY - 62;
+                buttonText.y = cardY - 10;
+                descText.y = cardY + 46;
+            });
+
+            card.on(Phaser.Input.Events.POINTER_DOWN, () => this.pickUpgrade(choice));
+
+            this.upgradeUi.push(shadow, card, badgeBg, badgeText, buttonText, descText);
         }
 
         Phaser.Actions.Call(this.upgradeUi, (obj) => {
             obj.setScrollFactor(0).setDepth(20);
         });
     }
-
+    
+        
     pickUpgrade(upgrade){
         upgrade.apply();
         this.displayStats();
@@ -603,7 +761,7 @@ class GameScene extends Phaser.Scene{
             alpha: 0.3,
             duration: 100,
             yoyo: true,
-            repeat: 1,
+            repeat: 4,
             onComplete: () => {
                 this.player.setAlpha(1);
                 this.player.clearTint();
@@ -612,34 +770,66 @@ class GameScene extends Phaser.Scene{
         });
     }
 
-    gameOver(){
-        this.isTerminating = true;
 
-        this.time.removeAllEvents();
+    gameOver() {
+    this.isTerminating = true;
 
+    this.time.removeAllEvents();
+
+    if (this.music) {
         this.music.stop();
-        this.sound.play('game_over');
-
-        this.player.body.setVelocity(0,0);
-        this.player.setAlpha(1);
-        this.player.setAngle(0);
-        this.player.play('cat_die');
-
-        Phaser.Actions.Call(this.enemies.getChildren(), (enemy) => {
-            enemy.body.setVelocity(0,0);
-            enemy.stop();
-        });
-
-        this.cameras.main.shake(500);
-
-        this.cameras.main.once(Phaser.Cameras.Scene2D.Events.SHAKE_COMPLETE, () => {
-            this.cameras.main.fadeOut(1000);
-        });
-
-        this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-            this.scene.start('home');
-        });
     }
+    this.sound.play('game_over');
+
+    this.player.body.setVelocity(0, 0);
+    this.player.setAlpha(1);
+    this.player.setAngle(0);
+    this.player.play('cat_die');
+
+    Phaser.Actions.Call(this.enemies.getChildren(), (enemy) => {
+        enemy.body.setVelocity(0, 0);
+        enemy.stop();
+    });
+
+    const { width, height } = this.scale;
+    const centerX = width / 2;
+    const centerY = height / 2 - 40;
+
+    const panelW = 420;
+    const panelH = 92;
+
+    const shadow = this.add.rectangle(centerX, centerY + 5, panelW, panelH, 0x0b170a, 1)
+        .setScrollFactor(0)
+        .setDepth(30);
+
+    const panel = this.add.rectangle(centerX, centerY, panelW, panelH, 0x1b3b18, 0.96)
+        .setStrokeStyle(4, 0xf2be49)
+        .setScrollFactor(0)
+        .setDepth(30);
+
+    const gameOverText = this.add.text(centerX, centerY, 'GAME OVER', {
+        fontFamily: 'monospace',
+        fontSize: '42px',
+        fontStyle: 'bold',
+        color: '#ffcf5c',
+        stroke: '#10240e',
+        strokeThickness: 6
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(31);
+
+    void shadow;
+    void panel;
+    void gameOverText;
+
+    this.cameras.main.shake(500);
+
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.SHAKE_COMPLETE, () => {
+        this.cameras.main.fadeOut(1000);
+    });
+
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+        this.scene.start('home');
+    });
+}
 
     bossSkill(){
         if(this.boss.getData('isDead') || this.boss.getData('isBusy')){
@@ -721,31 +911,84 @@ class GameScene extends Phaser.Scene{
         });
     }
 
-    victory(){
+  victory() {
         this.isTerminating = true;
 
         this.time.removeAllEvents();
 
-        this.music.stop();
+        if (this.music) {
+            this.music.stop();
+        }
         this.sound.play('victory');
 
-        this.player.body.setVelocity(0,0);
+        this.player.body.setVelocity(0, 0);
         this.player.setAngle(0);
         this.player.play('cat_idle');
 
         Phaser.Actions.Call(this.enemies.getChildren(), (enemy) => {
-            enemy.body.setVelocity(0,0);
+            enemy.body.setVelocity(0, 0);
+            if (enemy.anims) {
+                enemy.stop();
+            }
         });
 
-        this.victoryText = this.add.text(480,270,'GYŐZELEM!',{
-            fontFamily: 'Arial',
-            fontSize: 56,
-            color: '#ffd54f'
-        }).setOrigin(0.5,0.5);
-        this.victoryText.setScrollFactor(0).setDepth(20);
+        const winMessages = [
+            {
+                title: 'MISSION: PAWSIBLE',
+                sub: 'A porszívó megadta magát, az egerek meg csak bámultak. Szokásos kedd.'
+            },
+            {
+                title: 'IM-PAW-SIBLE COMPLETED',
+                sub: 'Túlélted a káoszt. Most menj és boríts le valami törékenyet jutalmul.'
+            },
+            {
+                title: 'PURR-FECTION ACHIEVED',
+                sub: 'Nulla tisztelet, maximális karmok. Most jöhet a díszpárna.'
+            }
+        ];
+
+        const chosen = Phaser.Utils.Array.GetRandom(winMessages);
+
+        const cx = 480;
+        const cy = 270;
+        const w = 620;
+        const h = 176;
+
+        this.add.rectangle(0, 0, 960, 540, 0x081207, 0.55)
+            .setOrigin(0, 0).setScrollFactor(0).setDepth(24);
+
+        this.add.rectangle(cx, cy + 6, w, h, 0x0b170a)
+            .setScrollFactor(0).setDepth(25);
+
+        this.add.rectangle(cx, cy, w, h, 0x1b3b18, 0.96)
+            .setStrokeStyle(4, 0xf2be49).setScrollFactor(0).setDepth(25);
+
+        this.victoryText = this.add.text(cx, cy - 36, chosen.title, {
+            fontFamily: 'monospace',
+            fontSize: '28px',
+            fontStyle: 'bold',
+            color: '#ffcf5c',
+            stroke: '#10240e',
+            strokeThickness: 5
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(26);
+
+        this.add.text(cx, cy + 10, chosen.sub, {
+            fontFamily: 'monospace',
+            fontSize: '12px',
+            color: '#fff6d6',
+            stroke: '#10240e',
+            strokeThickness: 3
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(26);
+
+        this.add.text(cx, cy + 50, `LV ${this.stats.level}`, {
+            fontFamily: 'monospace',
+            fontSize: '15px',
+            fontStyle: 'bold',
+            color: '#c8e6c9'
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(26);
 
         this.time.addEvent({
-            delay: 3000,
+            delay: 6000,
             repeat: 0,
             callback: () => this.cameras.main.fadeOut(1000)
         });
@@ -754,6 +997,14 @@ class GameScene extends Phaser.Scene{
             this.scene.start('home');
         });
     }
+
+
+
+
+
+
+
+
 
     createAnimations(){
         this.anims.create({
