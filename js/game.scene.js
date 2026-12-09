@@ -176,6 +176,39 @@ class GameScene extends Phaser.Scene{
         }
     }
 
+    setupSpawner(){
+        this.enemies = this.physics.add.group();
+
+        this.spawnEvent = this.time.addEvent({
+            delay: 1000,
+            repeat: -1,
+            callback: () => {
+                for (let i = 0; i < this.miceCount; i++) {
+                    if(this.stats.level >= 3 && Phaser.Math.RND.frac() < 0.3){
+                        continue;
+                    }
+                    this.spawnEnemy('mouse');
+                }
+
+                if(this.stats.level >= 3 && Phaser.Math.RND.frac() < 0.25){
+                    this.spawnEnemy('vacuum');
+                }
+
+                if(this.stats.level >= 5 && Phaser.Math.RND.frac() < 0.3){
+                    this.spawnEnemy('dog');
+                }
+            }
+        });
+
+        this.waveEvent = this.time.addEvent({
+            delay: 15000,
+            repeat: -1,
+            callback: () => {
+                this.miceCount++;
+            }
+        });
+    }
+
     spawnEnemy(type){
         if(this.enemies.countActive() >= 60){
             return;
@@ -301,44 +334,6 @@ class GameScene extends Phaser.Scene{
             callback: () => bullet.destroy()
         });
     }
-
-    setupDragMovement(){
-    this.dragActive = false;
-    this.dragOrigin = new Phaser.Math.Vector2(0, 0);
-    this.dragVector = new Phaser.Math.Vector2(0, 0);
-
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer) => {
-        this.dragActive = true;
-        this.dragOrigin.set(pointer.x, pointer.y);
-        this.dragVector.set(0, 0);
-    });
-
-    this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer) => {
-        if(!this.dragActive || !pointer.isDown){
-            return;
-        }
-        const dx = pointer.x - this.dragOrigin.x;
-        const dy = pointer.y - this.dragOrigin.y;
-        const maxRadius = 60;
-        const dist = Math.hypot(dx, dy);
-
-        if(dist > 6){
-            const clampedDist = Math.min(dist, maxRadius);
-            const factor = clampedDist / maxRadius;
-            this.dragVector.set((dx / dist) * factor, (dy / dist) * factor);
-        }else{
-            this.dragVector.set(0, 0);
-        }
-    });
-
-    const stopDrag = () => {
-        this.dragActive = false;
-        this.dragVector.set(0, 0);
-    };
-
-    this.input.on(Phaser.Input.Events.POINTER_UP, stopDrag);
-    this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, stopDrag);
-}
 
     hitEnemy(bullet,enemy){
         if(enemy.getData('isDead')){
@@ -1175,20 +1170,6 @@ class GameScene extends Phaser.Scene{
             this.player.setAngle(this.player.flipX ? -15 : 15);
         }else{
             this.player.setAngle(0);
-        }
-
-        if(this.dragActive && this.dragVector.lengthSq() > 0){
-            this.player.body.setVelocity(
-                this.dragVector.x * this.playerSpeed,
-                this.dragVector.y * this.playerSpeed
-            );
-            if(Math.abs(this.dragVector.x) > 0.05){
-                this.player.setFlipX(this.dragVector.x < 0);
-            }
-            if(Math.abs(this.dragVector.y) > 0.1){
-                const tilt = this.dragVector.y < 0 ? 15 : -15;
-                this.player.setAngle(this.player.flipX ? -tilt : tilt);
-            }
         }
 
         this.player.body.velocity.normalize().scale(this.playerSpeed);
