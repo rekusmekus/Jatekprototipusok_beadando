@@ -35,6 +35,8 @@ class GameScene extends Phaser.Scene{
 
         this.createAnimations();
 
+        this.setupDragMovement();
+
         this.player = this.add.sprite(960,540,'cat_idle',0);
         this.player.setScale(2);
         this.physics.add.existing(this.player);
@@ -338,6 +340,44 @@ class GameScene extends Phaser.Scene{
         });
     }
 
+    setupDragMovement(){
+    this.dragActive = false;
+    this.dragOrigin = new Phaser.Math.Vector2(0, 0);
+    this.dragVector = new Phaser.Math.Vector2(0, 0);
+
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer) => {
+        this.dragActive = true;
+        this.dragOrigin.set(pointer.x, pointer.y);
+        this.dragVector.set(0, 0);
+    });
+
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer) => {
+        if(!this.dragActive || !pointer.isDown){
+            return;
+        }
+        const dx = pointer.x - this.dragOrigin.x;
+        const dy = pointer.y - this.dragOrigin.y;
+        const maxRadius = 60;
+        const dist = Math.hypot(dx, dy);
+
+        if(dist > 6){
+            const clampedDist = Math.min(dist, maxRadius);
+            const factor = clampedDist / maxRadius;
+            this.dragVector.set((dx / dist) * factor, (dy / dist) * factor);
+        }else{
+            this.dragVector.set(0, 0);
+        }
+    });
+
+    const stopDrag = () => {
+        this.dragActive = false;
+        this.dragVector.set(0, 0);
+    };
+
+    this.input.on(Phaser.Input.Events.POINTER_UP, stopDrag);
+    this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, stopDrag);
+}
+
     hitEnemy(bullet,enemy){
         if(enemy.getData('isDead')){
             return;
@@ -400,7 +440,10 @@ class GameScene extends Phaser.Scene{
             enemy.clearTint();
             enemy.setOrigin(0.5,0.5);
             enemy.play('wolf_die');
-            this.victory();
+            enemy.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+                enemy.destroy();
+                this.victory();
+            });
         }else{
             this.tweens.add({
                 targets: enemy,
@@ -761,7 +804,7 @@ class GameScene extends Phaser.Scene{
             alpha: 0.3,
             duration: 100,
             yoyo: true,
-            repeat: 4,
+            repeat: 1,
             onComplete: () => {
                 this.player.setAlpha(1);
                 this.player.clearTint();
@@ -935,7 +978,7 @@ class GameScene extends Phaser.Scene{
         const winMessages = [
             {
                 title: 'MISSION: PAWSIBLE',
-                sub: 'A porszívó megadta magát, az egerek meg csak bámultak. Szokásos kedd.'
+                sub: 'A farkas elszaladt, az egerek meg csak bámultak. Szokásos kedd.'
             },
             {
                 title: 'IM-PAW-SIBLE COMPLETED',
@@ -997,14 +1040,6 @@ class GameScene extends Phaser.Scene{
             this.scene.start('home');
         });
     }
-
-
-
-
-
-
-
-
 
     createAnimations(){
         this.anims.create({
@@ -1178,6 +1213,20 @@ class GameScene extends Phaser.Scene{
             this.player.setAngle(this.player.flipX ? -15 : 15);
         }else{
             this.player.setAngle(0);
+        }
+
+        if(this.dragActive && this.dragVector.lengthSq() > 0){
+            this.player.body.setVelocity(
+                this.dragVector.x * this.playerSpeed,
+                this.dragVector.y * this.playerSpeed
+            );
+            if(Math.abs(this.dragVector.x) > 0.05){
+                this.player.setFlipX(this.dragVector.x < 0);
+            }
+            if(Math.abs(this.dragVector.y) > 0.1){
+                const tilt = this.dragVector.y < 0 ? 15 : -15;
+                this.player.setAngle(this.player.flipX ? -tilt : tilt);
+            }
         }
 
         this.player.body.velocity.normalize().scale(this.playerSpeed);
