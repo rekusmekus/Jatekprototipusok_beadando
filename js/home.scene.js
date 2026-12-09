@@ -20,7 +20,7 @@ class HomeScene extends Phaser.Scene {
         banner.lineStyle(4, 0x0f220d, 1);
         banner.strokeRect(bannerX - bannerWidth / 2, bannerY - bannerHeight / 2, bannerWidth, bannerHeight);
 
-        const titleText = this.add.text(bannerX, bannerY - 22, 'Purrfect Survival', {
+        this.add.text(bannerX, bannerY - 22, 'Purrfect Survival', {
             fontFamily: 'monospace',
             fontSize: '40px',
             fontStyle: 'bold',
@@ -50,7 +50,7 @@ class HomeScene extends Phaser.Scene {
 
         this.add.sprite(width * 0.2, 275, 'food', 15).setScale(2.2);
         this.add.sprite(width * 0.65, 230, 'food', 26).setScale(2.2);
-        
+
         const btnW = 320;
         const btnH = 58;
         const btnX = width / 2;
@@ -75,8 +75,8 @@ class HomeScene extends Phaser.Scene {
         }).setOrigin(0.5);
         this.homeText.setDepth(1);
 
-        this.textBg.on('pointerover', () => this.textBg.setFillStyle(0xffcf5c));
-        this.textBg.on('pointerout', () => this.textBg.setFillStyle(0xf2be49));
-        this.textBg.on('pointerdown', () => this.scene.start('game'));
+        this.textBg.on(Phaser.Input.Events.POINTER_OVER, () => this.textBg.setFillStyle(0xffcf5c));
+        this.textBg.on(Phaser.Input.Events.POINTER_OUT, () => this.textBg.setFillStyle(0xf2be49));
+        this.textBg.on(Phaser.Input.Events.POINTER_DOWN, () => this.scene.start('game'));
     }
 }

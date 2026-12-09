@@ -10,6 +10,11 @@ class LoadingScene extends Phaser.Scene {
 
         this.progressBar = this.add.rectangle(0, 0, 0, 30, 0xf2be49);
         Phaser.Display.Align.In.LeftCenter(this.progressBar, this.bgBar);
+
+        this.load.on(Phaser.Loader.Events.PROGRESS, (progress) => {
+            this.progressBar.setSize(progress * 300, 30);
+            Phaser.Display.Align.In.LeftCenter(this.progressBar, this.bgBar);
+        });
     }
 
     preload() {
@@ -104,25 +109,6 @@ class LoadingScene extends Phaser.Scene {
     }
 
     create() {
-        const barWidth = this.bgBar ? this.bgBar.width : 300;
-        const barHeight = this.bgBar ? this.bgBar.height : 30;
-
-        this.tweens.killTweensOf(this.progressBar);
-        this.progressBar.setSize(0, barHeight);
-        Phaser.Display.Align.In.LeftCenter(this.progressBar, this.bgBar);
-
-        this.tweens.add({
-            targets: this.progressBar,
-            width: barWidth,
-            duration: 1800,
-            ease: 'Linear',
-            onUpdate: () => {
-                this.progressBar.setSize(this.progressBar.width, barHeight);
-                Phaser.Display.Align.In.LeftCenter(this.progressBar, this.bgBar);
-            },
-            onComplete: () => {
-                this.scene.start('home');
-            }
-        });
+        this.scene.start('home');
     }
 }

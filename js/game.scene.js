@@ -25,7 +25,6 @@ class GameScene extends Phaser.Scene{
     }
 
     create(){
-        
         this.bg = this.add.tileSprite(0,0,1920,1080,'grass',56).setOrigin(0,0);
 
         this.createDecorations();
@@ -59,7 +58,6 @@ class GameScene extends Phaser.Scene{
 
         this.music = this.sound.add('music_game',{ loop: true, volume: 0.15 });
         this.music.play();
-       
     }
 
     createDecorations(){
@@ -82,17 +80,11 @@ class GameScene extends Phaser.Scene{
         }
     }
 
-
-
-
-
-
-   createUi() {
+    createUi() {
         const leftX = 20;
         const rightX = 940;
-        const totalW = rightX - leftX; // 920px
+        const totalW = rightX - leftX;
 
-        // 1. Felső XP-sáv (pontosan a bal és jobb panel szélei között)
         const xpY = 16;
         const xpH = 14;
         this.add.rectangle(leftX, xpY + 2, totalW, xpH, 0x0b170a)
@@ -105,7 +97,6 @@ class GameScene extends Phaser.Scene{
         this.xpBar = this.add.rectangle(leftX + 3, xpY + xpH / 2, 0, xpH - 6, 0x3fc5d6)
             .setOrigin(0, 0.5).setScrollFactor(0).setDepth(11);
 
-        // 2. Kompakt HP-panel bal felül
         const hudY = 36;
         const hudH = 30;
         const hpW = 240;
@@ -139,7 +130,6 @@ class GameScene extends Phaser.Scene{
             strokeThickness: 3
         }).setOrigin(1, 0.5).setScrollFactor(0).setDepth(11);
 
-        // 3. Kompakt LV jelvény jobb felül
         const lvW = 84;
         const lvX = rightX - lvW;
 
@@ -160,20 +150,10 @@ class GameScene extends Phaser.Scene{
     }
 
     displayStats() {
-        if (this.hpText) {
-            this.hpText.setText(`${this.stats.hp}/${this.stats.maxHp}`);
-        }
-        if (this.hpBar) {
-            const hpRatio = Phaser.Math.Clamp(this.stats.hp / this.stats.maxHp, 0, 1);
-            this.hpBar.width = (this.hpMaxWidth || 110) * hpRatio;
-        }
-        if (this.xpBar && this.stats.xpToLevel > 0) {
-            const xpRatio = Phaser.Math.Clamp(this.stats.xp / this.stats.xpToLevel, 0, 1);
-            this.xpBar.width = (this.xpMaxWidth || 914) * xpRatio;
-        }
-        if (this.levelText) {
-            this.levelText.setText(`LV ${this.stats.level}`);
-        }
+        this.hpText.setText(`${this.stats.hp}/${this.stats.maxHp}`);
+        this.hpBar.width = this.hpMaxWidth * Phaser.Math.Clamp(this.stats.hp / this.stats.maxHp, 0, 1);
+        this.xpBar.width = this.xpMaxWidth * Phaser.Math.Clamp(this.stats.xp / this.stats.xpToLevel, 0, 1);
+        this.levelText.setText(`LV ${this.stats.level}`);
     }
 
     setupSpawner(){
@@ -527,7 +507,7 @@ class GameScene extends Phaser.Scene{
         this.bossBar.setScrollFactor(0).setDepth(10);
     }
 
-     showUpgrades() {
+    showUpgrades() {
         this.isPaused = true;
         this.physics.pause();
         this.time.paused = true;
@@ -678,8 +658,7 @@ class GameScene extends Phaser.Scene{
             obj.setScrollFactor(0).setDepth(20);
         });
     }
-    
-        
+
     pickUpgrade(upgrade){
         upgrade.apply();
         this.displayStats();
@@ -770,66 +749,49 @@ class GameScene extends Phaser.Scene{
         });
     }
 
+    gameOver(){
+        this.isTerminating = true;
 
-    gameOver() {
-    this.isTerminating = true;
+        this.time.removeAllEvents();
 
-    this.time.removeAllEvents();
-
-    if (this.music) {
         this.music.stop();
+        this.sound.play('game_over');
+
+        this.player.body.setVelocity(0,0);
+        this.player.setAlpha(1);
+        this.player.setAngle(0);
+        this.player.play('cat_die');
+
+        Phaser.Actions.Call(this.enemies.getChildren(), (enemy) => {
+            enemy.body.setVelocity(0,0);
+            enemy.stop();
+        });
+
+        this.add.rectangle(480,235,420,92,0x0b170a)
+            .setScrollFactor(0).setDepth(30);
+
+        this.add.rectangle(480,230,420,92,0x1b3b18,0.96)
+            .setStrokeStyle(4,0xf2be49).setScrollFactor(0).setDepth(30);
+
+        this.add.text(480,230,'GAME OVER',{
+            fontFamily: 'monospace',
+            fontSize: '42px',
+            fontStyle: 'bold',
+            color: '#ffcf5c',
+            stroke: '#10240e',
+            strokeThickness: 6
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(31);
+
+        this.cameras.main.shake(500);
+
+        this.cameras.main.once(Phaser.Cameras.Scene2D.Events.SHAKE_COMPLETE, () => {
+            this.cameras.main.fadeOut(1000);
+        });
+
+        this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+            this.scene.start('home');
+        });
     }
-    this.sound.play('game_over');
-
-    this.player.body.setVelocity(0, 0);
-    this.player.setAlpha(1);
-    this.player.setAngle(0);
-    this.player.play('cat_die');
-
-    Phaser.Actions.Call(this.enemies.getChildren(), (enemy) => {
-        enemy.body.setVelocity(0, 0);
-        enemy.stop();
-    });
-
-    const { width, height } = this.scale;
-    const centerX = width / 2;
-    const centerY = height / 2 - 40;
-
-    const panelW = 420;
-    const panelH = 92;
-
-    const shadow = this.add.rectangle(centerX, centerY + 5, panelW, panelH, 0x0b170a, 1)
-        .setScrollFactor(0)
-        .setDepth(30);
-
-    const panel = this.add.rectangle(centerX, centerY, panelW, panelH, 0x1b3b18, 0.96)
-        .setStrokeStyle(4, 0xf2be49)
-        .setScrollFactor(0)
-        .setDepth(30);
-
-    const gameOverText = this.add.text(centerX, centerY, 'GAME OVER', {
-        fontFamily: 'monospace',
-        fontSize: '42px',
-        fontStyle: 'bold',
-        color: '#ffcf5c',
-        stroke: '#10240e',
-        strokeThickness: 6
-    }).setOrigin(0.5).setScrollFactor(0).setDepth(31);
-
-    void shadow;
-    void panel;
-    void gameOverText;
-
-    this.cameras.main.shake(500);
-
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.SHAKE_COMPLETE, () => {
-        this.cameras.main.fadeOut(1000);
-    });
-
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-        this.scene.start('home');
-    });
-}
 
     bossSkill(){
         if(this.boss.getData('isDead') || this.boss.getData('isBusy')){
@@ -873,7 +835,7 @@ class GameScene extends Phaser.Scene{
                 this.physics.moveTo(this.boss,this.player.x,this.player.y,900);
 
                 this.time.addEvent({
-                    delay: distance / 900 * 1000,
+                    delay: (distance - 80) / 900 * 1000,
                     repeat: 0,
                     callback: () => {
                         this.boss.setData('isCharging',false);
@@ -911,14 +873,12 @@ class GameScene extends Phaser.Scene{
         });
     }
 
-  victory() {
+    victory() {
         this.isTerminating = true;
 
         this.time.removeAllEvents();
 
-        if (this.music) {
-            this.music.stop();
-        }
+        this.music.stop();
         this.sound.play('victory');
 
         this.player.body.setVelocity(0, 0);
@@ -927,9 +887,7 @@ class GameScene extends Phaser.Scene{
 
         Phaser.Actions.Call(this.enemies.getChildren(), (enemy) => {
             enemy.body.setVelocity(0, 0);
-            if (enemy.anims) {
-                enemy.stop();
-            }
+            enemy.stop();
         });
 
         const winMessages = [
