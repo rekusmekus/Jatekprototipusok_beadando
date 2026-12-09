@@ -35,8 +35,6 @@ class GameScene extends Phaser.Scene{
 
         this.createAnimations();
 
-        this.setupDragMovement();
-
         this.player = this.add.sprite(960,540,'cat_idle',0);
         this.player.setScale(2);
         this.physics.add.existing(this.player);
@@ -176,42 +174,6 @@ class GameScene extends Phaser.Scene{
         if (this.levelText) {
             this.levelText.setText(`LV ${this.stats.level}`);
         }
-    }
-
-
-
-
-    setupSpawner(){
-        this.enemies = this.physics.add.group();
-
-        this.spawnEvent = this.time.addEvent({
-            delay: 1000,
-            repeat: -1,
-            callback: () => {
-                for (let i = 0; i < this.miceCount; i++) {
-                    if(this.stats.level >= 3 && Phaser.Math.RND.frac() < 0.3){
-                        continue;
-                    }
-                    this.spawnEnemy('mouse');
-                }
-
-                if(this.stats.level >= 3 && Phaser.Math.RND.frac() < 0.25){
-                    this.spawnEnemy('vacuum');
-                }
-
-                if(this.stats.level >= 5 && Phaser.Math.RND.frac() < 0.3){
-                    this.spawnEnemy('dog');
-                }
-            }
-        });
-
-        this.waveEvent = this.time.addEvent({
-            delay: 15000,
-            repeat: -1,
-            callback: () => {
-                this.miceCount++;
-            }
-        });
     }
 
     spawnEnemy(type){
