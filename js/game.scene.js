@@ -163,19 +163,19 @@ class GameScene extends Phaser.Scene{
             delay: 1000,
             repeat: -1,
             callback: () => {
+                if(this.stats.level >= 3 && Phaser.Math.RND.frac() < 0.15){
+                    this.spawnEnemy('vacuum');
+                }
+
+                if(this.stats.level >= 5 && Phaser.Math.RND.frac() < 0.2){
+                    this.spawnEnemy('dog');
+                }
+
                 for (let i = 0; i < this.miceCount; i++) {
                     if(this.stats.level >= 3 && Phaser.Math.RND.frac() < 0.3){
                         continue;
                     }
                     this.spawnEnemy('mouse');
-                }
-
-                if(this.stats.level >= 3 && Phaser.Math.RND.frac() < 0.25){
-                    this.spawnEnemy('vacuum');
-                }
-
-                if(this.stats.level >= 5 && Phaser.Math.RND.frac() < 0.3){
-                    this.spawnEnemy('dog');
                 }
             }
         });
